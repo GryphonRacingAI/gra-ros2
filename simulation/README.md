@@ -96,16 +96,15 @@ ros2 run simulation perfect_SLAM --ros-args -p use_sim_time:=true
 <img width="1525" height="396" alt="perfect_SLAM" src="https://github.com/user-attachments/assets/560ce03d-fa46-4be7-990e-6f47c514d203" />
 
 ### Run Perfect Path
-```bash
-ros2 run simulation perfect_path --ros-args -p use_sim_time:=true
-```
-
-To select the track for the perfect path (must match the spawned world):
+This optional testing node uses the retained cone CSVs for `mppi_track`.
+For other tracks, supply your own cone-pair file with `config_file`; each row is
+`blue_x blue_y yellow_x yellow_y` in the map frame. No built-in pair files are provided.
+The selected track must match the spawned world.
 
 | Parameter | Description | Options | Default |
 |-----------|-------------|---------|---------|
-| track | Track whose cone-pairs config is used | `acceleration`, `mppi_track` | `acceleration` |
-| config_file | Override with a custom cone-pairs file path | Any valid path | Derived from `track` |
+| track | Select CSV mode for `mppi_track`, or custom pair-file mode for another track | Track name | `acceleration` (requires `config_file`) |
+| config_file | Custom cone-pairs file; required outside `mppi_track` CSV mode | Any valid pair-file path | Empty |
 
 Example for MPPI track (loads cone CSVs and publishes the full midline path on `/path`):
 
