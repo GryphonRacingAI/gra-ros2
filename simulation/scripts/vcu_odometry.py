@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Odometry the way the real car can do it: wheel speeds (/vcu2ai) + IMU yaw rate (/imu/data).
 
-Publishes /odom (odom -> base_link) and the matching TF. Nothing here is sim-only, so it can run
+Publishes /odom and the matching TF (odom -> base_frame_id, default base_link;
+simulation selects base_footprint to match the robot description). It can run
 on the car too. In sim, /ground_truth/odom (Gazebo's exact pose) is used only to start at the
 spawn pose, so the odom frame lines up with the world at t=0; after that the estimate drifts like
 a real one (wheel slip, IMU noise). The gyro bias is estimated while the car stands still.
@@ -32,6 +33,11 @@ class VcuOdometry(Node):
     def __init__(self):
         super().__init__('vcu_odometry')
         self.source = self.declare_parameter('source', 'wheel').value
+        self.base_frame_id = self.declare_parameter('base_frame_id', 'base_link').value
+        # Simulation spawns the car after the world loads. Wait for its initial
+        # pose instead of taking the real-car origin fallback before it exists.
+        self.wait_for_initial_pose = bool(
+            self.declare_parameter('wait_for_initial_pose', False).value)
         self.wheel_radius = float(self.declare_parameter('wheel_radius', 0.2575).value)
         # base_link (and /ground_truth/odom) is the centre of the car, half the 1.534 m wheelbase
         # ahead of the rear axle. Without wheel slip only the rear axle moves along the heading; the
@@ -80,7 +86,8 @@ class VcuOdometry(Node):
             self.create_subscription(Imu, '/imu/data', self.imu_cb, buffered)
             self.create_timer(1.0 / rate, self.publish)
             # no ground truth (real car): start at the origin after 2 s
-            self.create_timer(2.0, self.start_without_ground_truth)
+            if not self.wait_for_initial_pose:
+                self.create_timer(2.0, self.start_without_ground_truth)
         self.get_logger().info(f'odometry source: {self.source}')
 
     def start_without_ground_truth(self):
@@ -90,9 +97,12 @@ class VcuOdometry(Node):
 
     def ground_truth_cb(self, msg):
         if self.source == 'ground_truth':
+            # The simulation's base_footprint and base_link are coincident.
+            msg.child_frame_id = self.base_frame_id
             self.odom_pub.publish(msg)
             p, q = msg.pose.pose.position, msg.pose.pose.orientation
-            self.send_tf(msg.header.stamp, p.x, p.y, yaw_from_quaternion(q))
+            self.send_tf(msg.header.stamp, p.x, p.y, yaw_from_quaternion(q),
+                         z=p.z, orientation=q)
         elif not self.started:
             p, q = msg.pose.pose.position, msg.pose.pose.orientation
             self.x, self.y = p.x, p.y
@@ -158,7 +168,7 @@ class VcuOdometry(Node):
         m = Odometry()
         m.header.stamp = self.stamp
         m.header.frame_id = 'odom'
-        m.child_frame_id = 'base_link'
+        m.child_frame_id = self.base_frame_id
         m.pose.pose.position.x, m.pose.pose.position.y = self.x, self.y
         q = yaw_quat(self.yaw)
         (m.pose.pose.orientation.x, m.pose.pose.orientation.y,
@@ -169,16 +179,20 @@ class VcuOdometry(Node):
         self.odom_pub.publish(m)
         self.send_tf(self.stamp, self.x, self.y, self.yaw)
 
-    def send_tf(self, stamp, x, y, yaw):
+    def send_tf(self, stamp, x, y, yaw, z=0.0, orientation=None):
         if not self.publish_tf:
             return
         t = TransformStamped()
         t.header.stamp = stamp
         t.header.frame_id = 'odom'
-        t.child_frame_id = 'base_link'
+        t.child_frame_id = self.base_frame_id
         t.transform.translation.x, t.transform.translation.y = x, y
+        t.transform.translation.z = z
         q = yaw_quat(yaw)
-        t.transform.rotation.x, t.transform.rotation.y, t.transform.rotation.z, t.transform.rotation.w = q
+        if orientation is None:
+            t.transform.rotation.x, t.transform.rotation.y, t.transform.rotation.z, t.transform.rotation.w = q
+        else:
+            t.transform.rotation = orientation
         self.tf_pub.sendTransform(t)
 
 

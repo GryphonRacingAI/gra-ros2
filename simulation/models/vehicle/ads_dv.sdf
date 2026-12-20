@@ -5,20 +5,10 @@
 <!-- =================================================================================== -->
 <sdf version="1.9">
   <model canonical_link="base_footprint" name="ads_dv">
-    <!-- Dummy root link to satisfy KDL (root link must not have inertia) -->
+    <!-- Frame root. An omitted inertial uses SDFormat's 1 kg default;
+             this is not a physically massless link. Total model mass is ~301 kg. -->
     <link name="base_footprint">
-      <!-- <inertial>
-                <mass>0.0</mass>
-                <inertia>
-                    <ixx>0.0</ixx>
-                    <ixy>0.0</ixy>
-                    <ixz>0.0</ixz>
-                    <iyy>0.0</iyy>
-                    <iyz>0.0</iyz>
-                    <izz>0.0</izz>
-                </inertia>
-            </inertial> -->
-    </link>
+        </link>
     <joint name="base_footprint_to_base_link" type="fixed">
       <parent>base_footprint</parent>
       <child>base_link</child>
@@ -129,6 +119,7 @@
         </material>
       </visual>
       <sensor name="imu_sensor" type="imu">
+        <gz_frame_id>chassis</gz_frame_id>
         <always_on>1</always_on>
         <update_rate>300</update_rate>
         <visualize>true</visualize>
@@ -212,10 +203,8 @@
             <length>0.1965</length>
           </cylinder>
         </geometry>
-        <!-- Dry tyre on asphalt. The contact uses the smaller of the two surfaces' mu (the ground
-                     plane says 50). Gazebo's friction pyramid gives ~1.2x mu when sliding, so mu 1.15
-                     measures ~1.37 g sustained lateral (1.0 -> 1.21 g): realistic for a 300 kg car on
-                     slicks without aero. -->
+        <!-- Simplified dry contact, isotropic Coulomb friction. This is
+                     not a calibrated tyre force/slip model; tune against vehicle data. -->
         <surface>
           <friction>
             <ode>
@@ -240,7 +229,7 @@
       </visual>
     </link>
     <joint name="front_left_wheel_joint" type="revolute">
-      <pose relative_to="front_left_wheel_steering_link">0 0.09825 0 -1.5707 0 0</pose>
+      <pose relative_to="front_left_wheel_steering_link">0 0.09825 0 -1.5707963267948966 0 0</pose>
       <parent>front_left_wheel_steering_link</parent>
       <child>front_left_wheel</child>
       <axis>
@@ -279,10 +268,8 @@
             <length>0.1965</length>
           </cylinder>
         </geometry>
-        <!-- Dry tyre on asphalt. The contact uses the smaller of the two surfaces' mu (the ground
-                     plane says 50). Gazebo's friction pyramid gives ~1.2x mu when sliding, so mu 1.15
-                     measures ~1.37 g sustained lateral (1.0 -> 1.21 g): realistic for a 300 kg car on
-                     slicks without aero. -->
+        <!-- Simplified dry contact, isotropic Coulomb friction. This is
+                     not a calibrated tyre force/slip model; tune against vehicle data. -->
         <surface>
           <friction>
             <ode>
@@ -307,7 +294,7 @@
       </visual>
     </link>
     <joint name="front_right_wheel_joint" type="revolute">
-      <pose relative_to="front_right_wheel_steering_link">0 -0.09825 0 -1.5707 0 0</pose>
+      <pose relative_to="front_right_wheel_steering_link">0 -0.09825 0 -1.5707963267948966 0 0</pose>
       <parent>front_right_wheel_steering_link</parent>
       <child>front_right_wheel</child>
       <axis>
@@ -346,10 +333,8 @@
             <length>0.1965</length>
           </cylinder>
         </geometry>
-        <!-- Dry tyre on asphalt. The contact uses the smaller of the two surfaces' mu (the ground
-                     plane says 50). Gazebo's friction pyramid gives ~1.2x mu when sliding, so mu 1.15
-                     measures ~1.37 g sustained lateral (1.0 -> 1.21 g): realistic for a 300 kg car on
-                     slicks without aero. -->
+        <!-- Simplified dry contact, isotropic Coulomb friction. This is
+                     not a calibrated tyre force/slip model; tune against vehicle data. -->
         <surface>
           <friction>
             <ode>
@@ -374,7 +359,7 @@
       </visual>
     </link>
     <joint name="rear_left_wheel_joint" type="revolute">
-      <pose relative_to="chassis">-0.767 0.57 -0.0235 -1.5707 0 0</pose>
+      <pose relative_to="chassis">-0.767 0.57 -0.0235 -1.5707963267948966 0 0</pose>
       <parent>chassis</parent>
       <child>rear_left_wheel</child>
       <axis>
@@ -413,10 +398,8 @@
             <length>0.1965</length>
           </cylinder>
         </geometry>
-        <!-- Dry tyre on asphalt. The contact uses the smaller of the two surfaces' mu (the ground
-                     plane says 50). Gazebo's friction pyramid gives ~1.2x mu when sliding, so mu 1.15
-                     measures ~1.37 g sustained lateral (1.0 -> 1.21 g): realistic for a 300 kg car on
-                     slicks without aero. -->
+        <!-- Simplified dry contact, isotropic Coulomb friction. This is
+                     not a calibrated tyre force/slip model; tune against vehicle data. -->
         <surface>
           <friction>
             <ode>
@@ -441,7 +424,7 @@
       </visual>
     </link>
     <joint name="rear_right_wheel_joint" type="revolute">
-      <pose relative_to="chassis">-0.767 -0.57 -0.0235 -1.5707 0 0</pose>
+      <pose relative_to="chassis">-0.767 -0.57 -0.0235 -1.5707963267948966 0 0</pose>
       <parent>chassis</parent>
       <child>rear_right_wheel</child>
       <axis>
@@ -738,11 +721,13 @@
       <right_joint>rear_right_wheel_joint</right_joint>
       <left_steering_joint>front_left_wheel_steering_joint</left_steering_joint>
       <right_steering_joint>front_right_wheel_steering_joint</right_steering_joint>
-      <kingpin_width>1.0</kingpin_width>
-      <!-- or 0.72 idk maybe change it later and see how it affects the simulation -->
-      <steering_limit>0.424250477138</steering_limit>
+      <kingpin_width>0.9435</kingpin_width>
+      <steering_limit>0.37756485184011607</steering_limit>
       <wheel_base>1.534</wheel_base>
-      <wheel_separation>1.2</wheel_separation>
+      <!-- In steering_only mode Gazebo uses wheel_separation in the
+                 steering-angle equations: it must match the steering pivots,
+                 not the wheel centre spacing (1.14 m). -->
+      <wheel_separation>0.9435</wheel_separation>
       <wheel_radius>0.2575</wheel_radius>
       <topic>steer_angle_cmd</topic>
       <odom_publish_frequency>50</odom_publish_frequency>
@@ -769,6 +754,8 @@
     <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu">
         </plugin>
     <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <!-- Preserve height, roll and pitch for physics/rollover diagnostics. -->
+      <dimensions>3</dimensions>
       <odom_frame>odom</odom_frame>
       <robot_base_frame>base_link</robot_base_frame>
       <odom_publish_frequency>100</odom_publish_frequency>

@@ -10,7 +10,7 @@
 //     brake or lost commands -> 100 %. Braking overrides torque, as in fs-ai_api.c.
 //   - resistance: rolling resistance and aerodynamic drag.
 // Wheel torques go to Gazebo's ApplyJointForce plugins, so tyre grip, mass and inertia are
-// Gazebo's (car: ~300 kg, tyres mu 1.4). Feedback is published on /vcu2ai like the real car.
+// Gazebo's (car: ~301 kg, tyres mu 1.15). Feedback is published on /vcu2ai like the real car.
 //
 // Numbers from the team's code: wheel radius, 3.5 ratio, 4000 motor rpm, 195 Nm request,
 // torque caps, 50 % brake. Estimates (tune against the real car): speed loop gains, brake torque,
@@ -28,6 +28,8 @@
 #include <std_msgs/msg/bool.hpp>
 #include <std_msgs/msg/float64.hpp>
 
+#include "vehicle_geometry.hpp"
+
 using std::placeholders::_1;
 
 class AdsDvVcuSim : public rclcpp::Node {
@@ -42,7 +44,7 @@ public:
     ki_ = declare_parameter("speed_ki", 120.0);
     brake_torque_max_ = declare_parameter("brake_torque_max_nm", 230.0);  // per wheel at 100 %
     brake_pct_ = declare_parameter("brake_pct", 50.0);                    // as ackermann_can
-    steer_max_ = declare_parameter("steer_max", 0.424250477138);          // = sdf joint limit
+    steer_max_ = declare_parameter("steer_max", simulation_vehicle::bicycleSteeringLimit());
     steer_rate_ = declare_parameter("steer_rate", 1.0);                   // rad/s at the wheels
     mass_ = declare_parameter("mass", 300.0);
     crr_ = declare_parameter("rolling_resistance", 0.015);
@@ -105,7 +107,7 @@ private:
       if (msg->name[i] == "front_left_wheel_steering_joint" && i < msg->position.size()) left = msg->position[i];
       if (msg->name[i] == "front_right_wheel_steering_joint" && i < msg->position.size()) right = msg->position[i];
     }
-    steer_actual_ = 0.5 * (left + right);
+    steer_actual_ = simulation_vehicle::bicycleSteeringAngle(left, right);
     have_js_ = true;
   }
 

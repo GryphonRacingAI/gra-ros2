@@ -7,7 +7,7 @@
 // passing the steering request while the VCU brakes). This ideal drive has no VCU, so it stands in for it here.
 //
 // It also subscribes to 'joint_states' and reads the front left / front right steering joint angles
-// to compute the (approximate) bicycle-model steering angle
+// to compute the equivalent bicycle-model steering angle
 
 #include <rclcpp/rclcpp.hpp>
 #include <ackermann_msgs/msg/ackermann_drive.hpp>
@@ -15,6 +15,8 @@
 #include <std_msgs/msg/bool.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
 #include <string>
+
+#include "vehicle_geometry.hpp"
 
 class AckermannToSpeedSteerNode : public rclcpp::Node {
 public:
@@ -68,8 +70,6 @@ private:
     bool found_left_{false};
     bool found_right_{false};
     bool chequered_{false};
-    double tanL_{0.0};
-    double tanR_{0.0};
     double delta_b_{0.0};
     const double eps_{1e-6};
     const double wheel_radius_{0.2575};  // Wheel radius in meters
@@ -89,11 +89,11 @@ private:
 
         // Find angles by name in joint states
         for (size_t i = 0; i < msg->name.size(); ++i) {
-            if (msg->name[i] == "front_left_wheel_steering_joint") {
+            if (msg->name[i] == "front_left_wheel_steering_joint" && i < msg->position.size()) {
                 left_angle_ = msg->position[i];
                 found_left_ = true;
             }
-            if (msg->name[i] == "front_right_wheel_steering_joint") {
+            if (msg->name[i] == "front_right_wheel_steering_joint" && i < msg->position.size()) {
                 right_angle_ = msg->position[i];
                 found_right_ = true;
             }
@@ -105,8 +105,8 @@ private:
             return;
         }
 
-        // Compute bicycle-model steering angle approximation (<25deg)
-        delta_b_ = 0.5 * (left_angle_ + right_angle_);
+        // Both steering joints must describe the same instantaneous turn centre.
+        delta_b_ = simulation_vehicle::bicycleSteeringAngle(left_angle_, right_angle_);
 
         // Output zero if computed angle is negligible
         steer_angle_msg_.data = (std::fabs(delta_b_) < eps_) ? 0.0 : delta_b_;
