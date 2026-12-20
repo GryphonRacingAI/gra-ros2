@@ -16,6 +16,7 @@
 #include <vector>
 #include <limits>
 #include <chrono>
+#include <stdexcept>
 
 class PerfectPathNode final : public rclcpp::Node {
 public:
@@ -25,18 +26,15 @@ public:
     tf_listener_(tf_buffer_)
   {
     const auto pkg_share = ament_index_cpp::get_package_share_directory("simulation");
-    const auto config_dir = pkg_share + "/config";
     const auto mppi_track_dir = pkg_share + "/tracks/mppi_track";
 
     track_ = this->declare_parameter<std::string>("track", "acceleration");
-    std::string default_config;
-    if (track_ == "mppi_track") {
-      default_config = config_dir + "/perfect_path_mppi_track_pairs.txt";
-    } else {
-      default_config = config_dir + "/perfect_path_acceleration_pairs.txt";
+    config_file_ = this->declare_parameter<std::string>("config_file", "");
+    if (track_ != "mppi_track" && config_file_.empty()) {
+      throw std::invalid_argument(
+        "perfect_path requires an explicit config_file for this track. "
+        "For the retained cone CSV mode, select track:=mppi_track.");
     }
-
-    config_file_ = this->declare_parameter<std::string>("config_file", default_config);
     inner_cones_csv_ = this->declare_parameter<std::string>(
       "inner_cones_csv", mppi_track_dir + "/inner_cones.csv");
     outer_cones_csv_ = this->declare_parameter<std::string>(
@@ -364,7 +362,13 @@ private:
 
 int main(int argc, char **argv) {
   rclcpp::init(argc, argv);
-  rclcpp::spin(std::make_shared<PerfectPathNode>());
+  try {
+    rclcpp::spin(std::make_shared<PerfectPathNode>());
+  } catch (const std::exception &error) {
+    RCLCPP_ERROR(rclcpp::get_logger("perfect_path"), "%s", error.what());
+    rclcpp::shutdown();
+    return 1;
+  }
   rclcpp::shutdown();
   return 0;
 }
