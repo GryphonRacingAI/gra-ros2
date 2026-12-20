@@ -1,0 +1,7 @@
+# Shared simulation trackdrive overrides; load after mppi_controller.yaml.
+mppi_controller:
+  ros__parameters:
+    use_sim_time: true
+    num_rollouts: 200
+    max_vel: 5.0
+    v_max_straight: 5.0

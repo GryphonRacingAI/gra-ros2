@@ -212,7 +212,7 @@ ros2 run slam fastslam_node.py --ros-args -p use_sim_time:=true
 ## Launch Control
 
 ```bash
-ros2 run control mppi_ros_modified.py
+ros2 run control mppi_controller.py
 ```
 
 ## Launch the full sim stack (tmux)
