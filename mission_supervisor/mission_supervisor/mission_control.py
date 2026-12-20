@@ -13,12 +13,14 @@ import rclpy
 from rclpy.node import Node
 from nav_msgs.msg import Odometry
 from std_msgs.msg import Bool, String, UInt16
+from fsai_common.missions import mission_for_layout
 
 
 class MissionControl(Node):
     def __init__(self):
         super().__init__('mission_control')
-        self.event = self.declare_parameter('event', 'trackdrive').value
+        self.layout = self.declare_parameter('event', 'trackdrive').value
+        self.event = mission_for_layout(self.layout)
         laps_trackdrive = int(self.declare_parameter('laps_trackdrive', 10).value)
         self.laps_needed = {'acceleration': 1, 'autocross': 1, 'trackdrive': laps_trackdrive,
                             'mppi_track': laps_trackdrive}.get(self.event)
@@ -31,7 +33,7 @@ class MissionControl(Node):
         self.create_timer(0.2, self.tick)
 
         self.state = 'DRIVING'
-        self.speed = 0.0
+        self.speed = None
         self.get_logger().info(
             f"event {self.event}: finish after "
             + (f"{self.laps_needed} lap(s)" if self.laps_needed else "the skidpad path"))
@@ -55,7 +57,7 @@ class MissionControl(Node):
     def tick(self):
         if self.state != 'DRIVING':
             self.flag_pub.publish(Bool(data=True))  # repeated: a late subscriber still gets it
-            if self.state == 'FINISHING' and self.speed < 0.05:
+            if self.state == 'FINISHING' and self.speed is not None and self.speed < 0.05:
                 self.state = 'FINISHED'
                 self.get_logger().info('mission finished: car stopped')
         self.state_pub.publish(String(data=self.state))

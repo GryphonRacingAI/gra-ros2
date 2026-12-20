@@ -3,6 +3,7 @@
 # Each dynamic event is associated with an vehicle spawn origin and a map
 
 import os
+import xml.etree.ElementTree as ET
 
 from ament_index_python import get_package_share_directory
 
@@ -24,7 +25,9 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 import xacro
 
 # AMI (mission) ids as on the ADS-DV, reported by the VCU emulator on /vcu2ai
-AMI_STATE = {'acceleration': 1, 'skidpad': 2, 'autocross': 3, 'trackdrive': 4, 'mppi_track': 4}
+AMI_STATE = {'acceleration': 1, 'skidpad': 2, 'autocross': 3, 'trackdrive': 4,
+             'mppi_track': 4, 'trackdrive_difficult': 4}
+AMI_STATE.update({f'trackdrive_{i}': 4 for i in range(1, 6)})
 
 
 def vehicle_nodes(context):
@@ -37,6 +40,18 @@ def vehicle_nodes(context):
     else:  # a ready-made .sdf
         with open(model_file, 'r') as infp:
             robot_desc = infp.read()
+        plugins = list(ET.fromstring(robot_desc).iter('plugin'))
+        expected = ('gz::sim::systems::ApplyJointForce' if drive == 'torque'
+                    else 'gz::sim::systems::JointController')
+        configured_joints = {j.text for p in plugins if p.get('name') == expected
+                             for j in p.findall('joint_name')}
+        required_joints = {'rear_left_wheel_joint', 'rear_right_wheel_joint'}
+        if drive == 'torque':
+            required_joints.update({'front_left_wheel_joint', 'front_right_wheel_joint'})
+        if not required_joints.issubset(configured_joints):
+            raise RuntimeError(
+                f'{model_file} is missing {drive} drive plugins for the wheels. Use '
+                'models/vehicle/ads_dv.xacro so drive:=ideal|torque selects them correctly.')
 
     spawn_vehicle = Node(
         package="ros_gz_sim",
@@ -94,7 +109,7 @@ def vehicle_nodes(context):
                 'ami_state': AMI_STATE.get(LaunchConfiguration('event').perform(context), 0),
             }]
         )
-    # /odom + odom -> base_link: wheel speeds + IMU like the real car, or Gazebo's exact pose.
+    # /odom + odom -> base_footprint: RSP owns base_footprint -> base_link.
     # The ideal drive publishes no /vcu2ai, so it always uses ground truth.
     odom_source = LaunchConfiguration('odom').perform(context)
     if drive == 'ideal':
@@ -104,7 +119,9 @@ def vehicle_nodes(context):
         executable='vcu_odometry.py',
         name='vcu_odometry',
         output='screen',
-        parameters=[{'use_sim_time': True, 'source': odom_source}],
+        parameters=[{'use_sim_time': True, 'source': odom_source,
+                     'base_frame_id': 'base_footprint',
+                     'wait_for_initial_pose': True}],
     )
     # dev's finding: an immediate /world/<w>/create times out on heavy maps, so wait for the world service
     delayed_spawn = TimerAction(period=12.0, actions=[spawn_vehicle])
@@ -119,7 +136,9 @@ def generate_launch_description():
 
     # args that can be set from the command line or a default will be used
     event_launch_arg = DeclareLaunchArgument(
-        "event", default_value=TextSubstitution(text="acceleration")
+        "event", default_value=TextSubstitution(text="acceleration"),
+        choices=list(AMI_STATE),
+        description="FS-AI event or trackdrive practice layout"
     )
     model_file_launch_arg = DeclareLaunchArgument(
         "model_file", default_value=TextSubstitution(text=model_file)
@@ -162,7 +181,7 @@ def generate_launch_description():
     set_acceleration = GroupAction([
         SetLaunchConfiguration(
              name='x',
-             value='-51.0'
+             value='-51.8'  # nose (x=1.5) is 0.30 m before the x=-50 start
         ),
         SetLaunchConfiguration(
             name='y',
@@ -206,7 +225,7 @@ def generate_launch_description():
         ),
         SetLaunchConfiguration(
             name='y',
-            value='-12.0'
+            value='-16.5'  # nose is 15 m before the y=0 timing line
         ),
         SetLaunchConfiguration(
              name='z',
@@ -246,7 +265,7 @@ def generate_launch_description():
         ),
         SetLaunchConfiguration(
             name='y',
-            value='0.0'
+            value='-6.767'  # front axle is 6 m before the y=0 start
         ),
         SetLaunchConfiguration(
              name='z',
@@ -270,7 +289,7 @@ def generate_launch_description():
         ),
         SetLaunchConfiguration(
             name='map_file',
-            value='drive1.sdf'
+            value='autocross.sdf'
         )
         ], 
         scoped=False,
@@ -282,11 +301,11 @@ def generate_launch_description():
     set_trackdrive = GroupAction([
         SetLaunchConfiguration(
              name='x',
-             value='-2.0'
+             value='-16.767'
         ),
         SetLaunchConfiguration(
             name='y',
-            value='10.4'
+            value='35.0'
         ),
         SetLaunchConfiguration(
              name='z',
@@ -310,7 +329,7 @@ def generate_launch_description():
         ),
         SetLaunchConfiguration(
             name='map_file',
-            value='track_small.sdf'
+            value='trackdrive_1.sdf'
         )
         ], 
         scoped=False,
@@ -359,6 +378,19 @@ def generate_launch_description():
             )
     )
 
+    practice_tracks = [GroupAction([
+        SetLaunchConfiguration('x', '-16.767'),
+        SetLaunchConfiguration('y', '35.0'),
+        SetLaunchConfiguration('z', '0.0'),
+        SetLaunchConfiguration('R', '0.0'),
+        SetLaunchConfiguration('P', '0.0'),
+        SetLaunchConfiguration('Y', '0.0'),
+        SetLaunchConfiguration('world', 'map'),
+        SetLaunchConfiguration('map_file', f'{layout}.sdf'),
+    ], scoped=False, condition=IfCondition(EqualsSubstitution(
+        LaunchConfiguration('event'), layout))) for layout in
+        [*(f'trackdrive_{i}' for i in range(1, 6)), 'trackdrive_difficult']]
+
     # model://simulation/... URIs resolve against the parent of the package share dir
     sim_resource_root = os.path.dirname(get_package_share_directory('simulation'))
 
@@ -392,6 +424,7 @@ def generate_launch_description():
         package="tf2_ros",
         executable="static_transform_publisher",
         name="initial_sim_world_odom_tf",
+        condition=IfCondition(LaunchConfiguration('publish_initial_map_tf')),
         arguments=[
             "--x", "0",
             "--y", "0",
@@ -415,6 +448,9 @@ def generate_launch_description():
     cone_activator = Node(
         package='simulation',
         executable='cone_activator.py',
+        # Gazebo's Python bindings are apt-installed for system Python; the ML venv
+        # deliberately does not include system site-packages.
+        prefix=['/usr/bin/python3'],
         name='cone_activator',
         output='screen',
         arguments=[[os.path.join(get_package_share_directory('simulation'), 'models', 'tracks', ''),
@@ -422,6 +458,8 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument('publish_initial_map_tf', default_value='true',
+                              description='Disable when SLAM owns map -> odom'),
         event_launch_arg,
         model_file_launch_arg,
         name_launch_arg,
@@ -435,6 +473,7 @@ def generate_launch_description():
         set_autocross,
         set_trackdrive,
         set_mppi_track,
+        *practice_tracks,
 
         set_gz_resource_path,
         set_gz_args,

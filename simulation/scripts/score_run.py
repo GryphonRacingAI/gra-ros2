@@ -26,13 +26,19 @@ import re
 
 import numpy as np
 
-TRACK = {'acceleration': 'acceleration', 'skidpad': 'skidpad', 'autocross': 'drive1',
-         'trackdrive': 'track_small', 'mppi_track': 'mppi_track'}
+TRACK = {'acceleration': 'acceleration', 'skidpad': 'skidpad', 'autocross': 'autocross',
+         'trackdrive': 'trackdrive_1', 'mppi_track': 'mppi_track',
+         'trackdrive_difficult': 'trackdrive_difficult'}
+TRACK.update({f'trackdrive_{i}': f'trackdrive_{i}' for i in range(1, 6)})
 CONTACT = 0.12
 TOUCH_GAP = 2.0
-# body, front-left, front-right, rear-left, rear-right wheel: (x0, x1, y0, y1) in base_link (ads_dv.xacro)
-FOOTPRINT = [(-1.175, 1.175, -0.245, 0.245), (0.5095, 1.0245, 0.374, 0.57), (0.5095, 1.0245, -0.57, -0.374),
-             (-1.0245, -0.5095, 0.47, 0.668), (-1.0245, -0.5095, -0.668, -0.47)]
+# Collision projections in base_link (ads_dv.xacro): tub, nose, tilted tip,
+# front-left/right and rear-left/right tyres. The CSV does not contain steering
+# joint angles, so this scorer approximates the tyres as pointing straight ahead.
+FOOTPRINT = [(-1.35, 1.0, -0.2445, 0.2445), (1.0, 1.25, -0.22, 0.22),
+             (1.1963, 1.4997, -0.15, 0.15),
+             (0.5095, 1.0245, 0.47175, 0.66825), (0.5095, 1.0245, -0.66825, -0.47175),
+             (-1.0245, -0.5095, 0.47175, 0.66825), (-1.0245, -0.5095, -0.66825, -0.47175)]
 DEFAULT_TRACKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'models', 'tracks')
 
 
