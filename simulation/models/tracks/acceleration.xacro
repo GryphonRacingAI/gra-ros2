@@ -1,84 +1,95 @@
-<?xml version="1.0" ?>
-<sdf version='1.7' xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <world name='map'>
-
-      <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics">
-      </plugin>
-      <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster">
-      </plugin>
-      <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
-        <render_engine>ogre2</render_engine>
-      </plugin>
-      <plugin
-        filename="gz-sim-user-commands-system"
-        name="gz::sim::systems::UserCommands">
-      </plugin>
-
-	  <xacro:include filename="$(find simulation)/models/world/physics.xacro"/>
+<?xml version="1.0"?>
+<sdf version="1.7" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <world name="map">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <xacro:include filename="$(find simulation)/models/world/physics.xacro"/>
     <xacro:physics_tags/>
-    
-    <include>
-      <uri>model://simulation/models/world/sun</uri>
-    </include>
-
-    <include>
-      <uri>model://simulation/models/world/ground_plane</uri>
-    </include>
-
+    <include><uri>model://simulation/models/world/sun</uri></include>
+    <include><uri>model://simulation/models/world/ground_plane</uri></include>
     <xacro:include filename="$(find simulation)/models/cones/cone.xacro"/>
-
-      <!-- Odd pairs: y = ±1.5; even pairs: +0.1 m y-offset (zig-zag). Δx = 4 m -->
-      <xacro:cone name="blue_1" type="blue" pose="-45 1.5 0.15 0 0 0"/>
-      <xacro:cone name="blue_2" type="blue" pose="-41 1.6 0.15 0 0 0"/>
-      <xacro:cone name="blue_3" type="blue" pose="-37 1.5 0.15 0 0 0"/>
-      <xacro:cone name="blue_4" type="blue" pose="-33 1.6 0.15 0 0 0"/>
-      <xacro:cone name="blue_5" type="blue" pose="-29 1.5 0.15 0 0 0"/>
-      <xacro:cone name="blue_6" type="blue" pose="-25 1.6 0.15 0 0 0"/>
-      <xacro:cone name="blue_7" type="blue" pose="-21 1.5 0.15 0 0 0"/>
-      <xacro:cone name="blue_8" type="blue" pose="-17 1.6 0.15 0 0 0"/>
-      <xacro:cone name="blue_9" type="blue" pose="-13 1.5 0.15 0 0 0"/>
-      <xacro:cone name="blue_10" type="blue" pose="-9 1.6 0.15 0 0 0"/>
-      <xacro:cone name="blue_11" type="blue" pose="-5 1.5 0.15 0 0 0"/>
-      <xacro:cone name="blue_12" type="blue" pose="-1 1.6 0.15 0 0 0"/>
-      <xacro:cone name="blue_13" type="blue" pose="3 1.5 0.15 0 0 0"/>
-      <xacro:cone name="blue_14" type="blue" pose="7 1.6 0.15 0 0 0"/>
-
-      <xacro:cone name="yellow_1" type="yellow" pose="-45 -1.5 0.15 0 0 0"/>
-      <xacro:cone name="yellow_2" type="yellow" pose="-41 -1.4 0.15 0 0 0"/>
-      <xacro:cone name="yellow_3" type="yellow" pose="-37 -1.5 0.15 0 0 0"/>
-      <xacro:cone name="yellow_4" type="yellow" pose="-33 -1.4 0.15 0 0 0"/>
-      <xacro:cone name="yellow_5" type="yellow" pose="-29 -1.5 0.15 0 0 0"/>
-      <xacro:cone name="yellow_6" type="yellow" pose="-25 -1.4 0.15 0 0 0"/>
-      <xacro:cone name="yellow_7" type="yellow" pose="-21 -1.5 0.15 0 0 0"/>
-      <xacro:cone name="yellow_8" type="yellow" pose="-17 -1.4 0.15 0 0 0"/>
-      <xacro:cone name="yellow_9" type="yellow" pose="-13 -1.5 0.15 0 0 0"/>
-      <xacro:cone name="yellow_10" type="yellow" pose="-9 -1.4 0.15 0 0 0"/>
-      <xacro:cone name="yellow_11" type="yellow" pose="-5 -1.5 0.15 0 0 0"/>
-      <xacro:cone name="yellow_12" type="yellow" pose="-1 -1.4 0.15 0 0 0"/>
-      <xacro:cone name="yellow_13" type="yellow" pose="3 -1.5 0.15 0 0 0"/>
-      <xacro:cone name="yellow_14" type="yellow" pose="7 -1.4 0.15 0 0 0"/>
-
-      <xacro:cone name="orange_1" type="orange" pose="30 1.5 0.15 0 0 0"/>
-      <xacro:cone name="orange_2" type="orange" pose="30 -1.5 0.15 0 0 0"/>
-      <xacro:cone name="orange_3" type="orange" pose="35 1.5 0.15 0 0 0"/>
-      <xacro:cone name="orange_4" type="orange" pose="35 -1.5 0.15 0 0 0"/>
-      <xacro:cone name="orange_5" type="orange" pose="40 1.5 0.15 0 0 0"/>
-      <xacro:cone name="orange_6" type="orange" pose="40 -1.5 0.15 0 0 0"/>
-      <xacro:cone name="orange_7" type="orange" pose="45 1.5 0.15 0 0 0"/>
-      <xacro:cone name="orange_8" type="orange" pose="45 -1.5 0.15 0 0 0"/>
-      <xacro:cone name="orange_9" type="orange" pose="50 1.5 0.15 0 0 0"/>
-      <xacro:cone name="orange_10" type="orange" pose="50 -1.5 0.15 0 0 0"/>
-      <xacro:cone name="orange_11" type="orange" pose="50 0.75 0.15 0 0 0"/>
-      <xacro:cone name="orange_12" type="orange" pose="50 -0.75 0.15 0 0 0"/>
-
-      <xacro:cone name="large_orange_1" type="large_orange" pose="-50 1.5 0.033 0 0 0"/>
-      <xacro:cone name="large_orange_2" type="large_orange" pose="-50 -1.5 0.033 0 0 0"/>
-      <xacro:cone name="large_orange_3" type="large_orange" pose="-50.5 1.5 0.033 0 0 0"/>
-      <xacro:cone name="large_orange_4" type="large_orange" pose="-50.5 -1.5 0.033 0 0 0"/>
-      <xacro:cone name="large_orange_5" type="large_orange" pose="25 1.5 0.033 0 0 0"/>
-      <xacro:cone name="large_orange_6" type="large_orange" pose="25 -1.5 0.033 0 0 0"/>
-
+    <!-- FS-AI 2027 D5: start x=-50, finish x=25 (75 m), stop lane to x=125 (100 m). Drive +x. -->
+    <xacro:cone name="blue_1" type="blue" pose="-45.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_1" type="yellow" pose="-45.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_2" type="blue" pose="-40.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_2" type="yellow" pose="-40.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_3" type="blue" pose="-35.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_3" type="yellow" pose="-35.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_4" type="blue" pose="-30.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_4" type="yellow" pose="-30.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_5" type="blue" pose="-25.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_5" type="yellow" pose="-25.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_6" type="blue" pose="-20.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_6" type="yellow" pose="-20.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_7" type="blue" pose="-15.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_7" type="yellow" pose="-15.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_8" type="blue" pose="-10.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_8" type="yellow" pose="-10.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_9" type="blue" pose="-5.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_9" type="yellow" pose="-5.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_10" type="blue" pose="0.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_10" type="yellow" pose="0.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_11" type="blue" pose="5.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_11" type="yellow" pose="5.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_12" type="blue" pose="10.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_12" type="yellow" pose="10.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_13" type="blue" pose="15.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_13" type="yellow" pose="15.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="blue_14" type="blue" pose="20.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="yellow_14" type="yellow" pose="20.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_1" type="orange" pose="30.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_2" type="orange" pose="30.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_3" type="orange" pose="35.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_4" type="orange" pose="35.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_5" type="orange" pose="40.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_6" type="orange" pose="40.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_7" type="orange" pose="45.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_8" type="orange" pose="45.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_9" type="orange" pose="50.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_10" type="orange" pose="50.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_11" type="orange" pose="55.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_12" type="orange" pose="55.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_13" type="orange" pose="60.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_14" type="orange" pose="60.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_15" type="orange" pose="65.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_16" type="orange" pose="65.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_17" type="orange" pose="70.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_18" type="orange" pose="70.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_19" type="orange" pose="75.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_20" type="orange" pose="75.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_21" type="orange" pose="80.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_22" type="orange" pose="80.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_23" type="orange" pose="85.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_24" type="orange" pose="85.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_25" type="orange" pose="90.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_26" type="orange" pose="90.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_27" type="orange" pose="95.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_28" type="orange" pose="95.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_29" type="orange" pose="100.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_30" type="orange" pose="100.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_31" type="orange" pose="105.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_32" type="orange" pose="105.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_33" type="orange" pose="110.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_34" type="orange" pose="110.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_35" type="orange" pose="115.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_36" type="orange" pose="115.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_37" type="orange" pose="120.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_38" type="orange" pose="120.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_39" type="orange" pose="125.000000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_40" type="orange" pose="125.000000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="large_orange_1" type="large_orange" pose="-50.500000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="large_orange_2" type="large_orange" pose="-50.500000 1.800000 0 0 0 0"/>
+    <xacro:cone name="large_orange_3" type="large_orange" pose="-49.500000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="large_orange_4" type="large_orange" pose="-49.500000 1.800000 0 0 0 0"/>
+    <xacro:cone name="large_orange_5" type="large_orange" pose="24.500000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="large_orange_6" type="large_orange" pose="24.500000 1.800000 0 0 0 0"/>
+    <xacro:cone name="large_orange_7" type="large_orange" pose="25.500000 -1.800000 0 0 0 0"/>
+    <xacro:cone name="large_orange_8" type="large_orange" pose="25.500000 1.800000 0 0 0 0"/>
+    <xacro:cone name="orange_41" type="orange" pose="125.000000 -0.900000 0 0 0 0"/>
+    <xacro:cone name="orange_42" type="orange" pose="125.000000 0.000000 0 0 0 0"/>
+    <xacro:cone name="orange_43" type="orange" pose="125.000000 0.900000 0 0 0 0"/>
     <xacro:cone_pool/>
-
   </world>
 </sdf>

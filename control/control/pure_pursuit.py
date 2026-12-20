@@ -34,8 +34,8 @@ class PurePursuitController(Node):
 
         self.dt = self.declare_parameter('dt', 0.05).value
         self.lookahead_distance = self.declare_parameter('lookahead_distance', 3.0).value
-        self.wheelbase = self.declare_parameter('wheelbase', 1.6).value
-        self.max_steer = self.declare_parameter('max_steer', math.pi / 6).value
+        self.wheelbase = self.declare_parameter('wheelbase', 1.534).value
+        self.max_steer = self.declare_parameter('max_steer', 0.37756485184011607).value
         self.min_speed = self.declare_parameter('min_speed', 1.0).value
         self.max_speed = self.declare_parameter('max_speed', 6.0).value
         self.target_speed = self.declare_parameter('target_speed', 3.0).value

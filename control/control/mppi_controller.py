@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MPPI path-following controller.
+"""MPPI controller for following planned paths.
 
 Inputs: /odom (vehicle state, odom frame), /path (from the pathfinder), /slam/cones (PointCloud2
 obstacles, odom frame), /steer_angle (measured steering angle).
@@ -30,7 +30,7 @@ from nav_msgs.msg import Path, Odometry
 from sensor_msgs.msg import PointCloud2
 from ackermann_msgs.msg import AckermannDrive, AckermannDriveStamped
 from geometry_msgs.msg import PoseStamped
-from std_msgs.msg import Float64
+from std_msgs.msg import Bool, Float64
 
 import sensor_msgs_py.point_cloud2 as pc2
 
@@ -176,7 +176,7 @@ class MPPIController(Node):
             # never plan to stop while there is a path: a stopped car can't steer, so "stand still"
             # became a dead end in tight corners. Stopping is mission_control's job (brakes).
             'v_creep': self.declare_parameter('v_creep', 1.5).value,
-            'max_steer': self.declare_parameter('max_steer', 0.38).value,
+            'max_steer': self.declare_parameter('max_steer', 0.37756485184011607).value,
             'steer_rate': self.declare_parameter('steer_rate', 1.0).value,
             'steer_tau': self.declare_parameter('steer_tau', 0.15).value,
             'wheelbase': self.declare_parameter('wheelbase', 1.534).value,
@@ -191,8 +191,8 @@ class MPPIController(Node):
         # rear axle, covering the body from the tail to the nose), with the radius that covers the body or the wheels there.
         self.rear_to_base = self.declare_parameter('rear_to_base', 0.767).value
         self.base_to_path_frame = self.declare_parameter('base_to_path_frame', 0.52).value
-        self.circle_offsets = np.array(self.declare_parameter('circle_offsets', [-0.5, 0.0, 0.767, 1.534, 1.95]).value, dtype=float)
-        self.circle_radii = np.array(self.declare_parameter('circle_radii', [0.35, 0.67, 0.40, 0.58, 0.30]).value, dtype=float)
+        self.circle_offsets = np.array(self.declare_parameter('circle_offsets', [-0.5, 0.0, 0.767, 1.534, 2.017]).value, dtype=float)
+        self.circle_radii = np.array(self.declare_parameter('circle_radii', [0.35, 0.72, 0.40, 0.78, 0.34]).value, dtype=float)
         self.obstacle_margin = self.declare_parameter('obstacle_margin', 0.3).value  # m of clearance wanted beyond touching
         self.w_collision = self.declare_parameter('w_collision', 0.0).value        # per step, per circle, touching a cone
         self.cone_radius = self.declare_parameter('cone_radius', 0.12).value
@@ -232,6 +232,8 @@ class MPPIController(Node):
         if lidar_topic:
             self.create_subscription(PointCloud2, lidar_topic, self.lidar_cone_callback, 1)
         self.sub_steer = self.create_subscription(Float64, '/steer_angle', self.steer_callback, 10)
+        self.mission_finished = False
+        self.create_subscription(Bool, '/chequered_flag', self.finish_callback, 10)
 
         self.pub_drive = self.create_publisher(AckermannDriveStamped, '/drive', 10)
         self.pub_ackermann = self.create_publisher(AckermannDrive, '/ackermann_cmd', 10)
@@ -268,6 +270,10 @@ class MPPIController(Node):
 
     def steer_callback(self, msg):
         self.steer_measured = float(msg.data)
+
+    def finish_callback(self, msg):
+        # Latch completion: a later false flag must not restart the car.
+        self.mission_finished = self.mission_finished or msg.data
 
     def path_callback(self, msg):
         """Receive a path, resample it evenly and build the reference heading and speed."""
@@ -370,6 +376,11 @@ class MPPIController(Node):
         """ Main MPPI Iteration (Called at 1/dt Hz) """
         _t_loop = time.perf_counter()
 
+        if self.mission_finished:
+            self.pub_ackermann.publish(AckermannDrive(speed=0.0, steering_angle=0.0))
+            self.u0[:] = 0.0
+            return
+
         # Don't sleep here: with use_sim_time the clock only advances when this (single-threaded)
         # executor processes /clock, so sleep_for() blocked the node forever.
         if self.vehicle_state is None:
@@ -391,14 +402,12 @@ class MPPIController(Node):
         centre0 = np.array([x + self.rear_to_base * math.cos(yaw), y + self.rear_to_base * math.sin(yaw)])
         obstacles = self.obstacles_in(local)
 
-        # No new path for a while (the planner sees no gates): keep following the last one, which
-        # usually brings new cones into view, but stop at its end instead of circling there with
-        # the creep speed (acceleration: the last gate before the finish line).
+        # A path from an old map/pose is no longer safe to follow. In particular, when the
+        # SLAM planner loses its gates after a few laps, continuing the last path lets the
+        # creep-speed floor drive the car out of the track indefinitely.
         stale = (self.get_clock().now() - self.last_path_time).nanoseconds * 1e-9 > self.path_timeout
-        # only for straight events (path_extension > 0): elsewhere a short gap in the planner's output near
-        # the end of the last path must not freeze the car for good (it keeps creeping and sees new cones)
-        if self.path_extension > 0.0 and stale and np.linalg.norm(self.path_arr[-1] - centre0) < 2.0:
-            self.get_logger().warn("reached the end of the last /path: stopping", throttle_duration_sec=2.0)
+        if stale:
+            self.get_logger().warn("/path timed out: stopping until a fresh path arrives", throttle_duration_sec=2.0)
             self.pub_ackermann.publish(AckermannDrive(speed=0.0, steering_angle=0.0))
             self.u0[:] = 0.0
             return

@@ -1,3 +1,4 @@
+"""Regression tests for shared path processing."""
 import numpy as np
 import pytest
 

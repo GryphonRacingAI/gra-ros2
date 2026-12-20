@@ -33,13 +33,22 @@ source install/setup.bash
 
 ## Controllers
 
-### 1. MPPI (`mppi_ros_modified.py`) — node name `mppi_controller`
+### 1. MPPI (`mppi_controller.py`) — node name `mppi_controller`
 
 Model Predictive Path Integral controller.
 
+For simulation trackdrive, load the base settings and shared 5 m/s, 200-rollout
+profile together with one command:
+
 ```bash
-ros2 run control mppi_ros_modified.py --ros-args \
-  --params-file $(ros2 pkg prefix control)/share/control/config/mppip.yaml \
+ros2 launch control mppi.launch.py
+```
+
+To supply settings explicitly:
+
+```bash
+ros2 run control mppi_controller.py --ros-args \
+  --params-file $(ros2 pkg prefix control)/share/control/config/mppi_controller.yaml \
   -p use_sim_time:=true
 ```
 
@@ -49,7 +58,7 @@ Geometric pure pursuit on the same local `/path` contract (last-year-style basel
 
 ```bash
 ros2 run control pure_pursuit.py --ros-args \
-  --params-file $(ros2 pkg prefix control)/share/control/config/ppp.yaml \
+  --params-file $(ros2 pkg prefix control)/share/control/config/pure_pursuit_controller.yaml \
   -p use_sim_time:=true
 ```
 
@@ -91,14 +100,14 @@ Most parameters are loaded from `config/mppi_params.yaml`.
 
 ## ROS Parameters (Pure pursuit)
 
-Loaded from `config/pure_pursuit_params.yaml`.
+Loaded from `config/pure_pursuit_controller.yaml`.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `use_local_frame` | `true` | Required true (body-relative path) |
 | `lookahead_distance` | `3.0` | Lookahead Ld (m) |
-| `wheelbase` | `1.6` | L for δ = atan2(2 L sin α, Ld) |
-| `max_steer` | ~30° | Steering clamp (rad) |
+| `wheelbase` | `1.534` | L for δ = atan2(2 L sin α, Ld) |
+| `max_steer` | `0.377565` (~21.6°) | Bicycle steering clamp (rad), within ADS-DV wheel-joint limits |
 | `target_speed` | `3.0` | Used if curvature speed disabled |
 | `use_curvature_speed` | `true` | Use PathProcessor speed profile |
 | `min_speed` / `max_speed` | 1.0 / 6.0 | Speed clamps |

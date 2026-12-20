@@ -1,3 +1,4 @@
+# Base MPPI controller settings; event override files are loaded after this file.
 mppi_controller:
   ros__parameters:
     # Frame contract: track_pathfinder publishes /path in velodyne (body-local).
@@ -31,7 +32,7 @@ mppi_controller:
     max_decel: 4.0        # motor braking (regen); the friction brakes are for stopping
     max_vel: 15.0
     v_creep: 1.5          # never plan below this: a stopped car can't steer back onto the path
-    max_steer: 0.38       # effective: Gazebo's Ackermann inner-wheel limit clips 0.4242 to ~0.38 (measured R 3.85 m)
+    max_steer: 0.37756485184011607  # bicycle command: inner joint reaches its 0.42425 rad limit
     steer_rate: 1.0       # steering actuator rate (rad/s)
     steer_tau: 0.15       # steering actuator lag (s)
     wheelbase: 1.534
@@ -46,8 +47,8 @@ mppi_controller:
     # the path frame (velodyne) is base_to_path_frame further ahead. Cones are checked with circles along the car.
     rear_to_base: 0.767
     base_to_path_frame: 0.52
-    circle_offsets: [-0.5, 0.0, 0.767, 1.534, 1.95]   # from the rear axle: tail, rear wheels, middle, front wheels, nose
-    circle_radii: [0.35, 0.67, 0.40, 0.58, 0.30]      # cover the body (+-0.245) and the wheel edges (rear 0.668, front 0.57)
+    circle_offsets: [-0.5, 0.0, 0.767, 1.534, 2.017]  # from the rear axle: tail, rear wheels, middle, front wheels, nose
+    circle_radii: [0.35, 0.72, 0.40, 0.78, 0.34]     # include wheel corners, front steering sweep and the 1.50 m nose
     obstacle_margin: 0.3    # clearance wanted beyond touching (m)
     w_collision: 0.0     # per step and circle that touches a cone
     speed_lead: 0.25      # speed request = planned speed this far ahead (s)

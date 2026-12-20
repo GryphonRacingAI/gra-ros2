@@ -17,6 +17,7 @@ from common_msgs.msg import ConeArray
 
 from path_planning.centreline import CentrelineAlgorithm
 from fsai_common.geometry import to_local, to_world, yaw_from_quaternion
+from fsai_common.missions import mission_for_layout
 from path_planning.remember_lap import RememberedLap
 from path_planning.skidpad import SkidpadPlanner
 
@@ -80,7 +81,7 @@ class CentrelineTrackPathfinder(Node):
         cp.chain_max_turn = math.radians(float(self.declare_parameter('chain_max_turn_deg', math.degrees(cp.chain_max_turn)).value))
         self.recovery_radius = float(self.declare_parameter('recovery_radius', 4.5).value)   # m
         self.recovery_length = float(self.declare_parameter('recovery_length', 5.0).value)   # m
-        self.event = self.declare_parameter('event', 'trackdrive').value
+        self.event = mission_for_layout(self.declare_parameter('event', 'trackdrive').value)
         self.skidpad = SkidpadPlanner(self.get_logger()) if self.event == 'skidpad' else None
         self.done_pub = self.create_publisher(Bool, '/mission/path_complete', 1)
         self.path_pub = self.create_publisher(Path, '/path', 10)

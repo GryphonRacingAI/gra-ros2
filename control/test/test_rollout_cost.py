@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from control.mppi_ros_modified import rollout_cost
+from control.mppi_controller import rollout_cost
 
 
 def weights(**over):

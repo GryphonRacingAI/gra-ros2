@@ -3,7 +3,8 @@
 
 N: 512
 THREADS: 256
-MAX_LANDMARKS: 600
+# The difficult circuit has 860 cones; leave room for provisional associations.
+MAX_LANDMARKS: 1200
 SEED: 42
 START_POSITION: [0.0, 0.0, 0.0]
 

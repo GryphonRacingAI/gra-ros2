@@ -72,7 +72,7 @@
   direction: ROS_TO_GZ
 
 # Gazebo's exact pose. Not what the stack uses: vcu_odometry publishes /odom (wheel speeds + IMU)
-# and odom -> base_link, or relays this one with odom:=ground_truth.
+# and odom -> base_footprint, or relays this one with odom:=ground_truth.
 - ros_topic_name: "/ground_truth/odom"
   gz_topic_name: "/ads_dv/odom"
   ros_type_name: "nav_msgs/msg/Odometry"

@@ -333,15 +333,15 @@ else
 fi
 
 # --- Controller (one of) ---
-MPPI_PARAMS="$WS/install/control/share/control/config/mppip.yaml"
-PP_PARAMS="$WS/install/control/share/control/config/ppp.yaml"
-[ -f "$MPPI_PARAMS" ] || MPPI_PARAMS="$WS/src/control/config/mppip.yaml"
-[ -f "$PP_PARAMS" ] || PP_PARAMS="$WS/src/control/config/ppp.yaml"
+MPPI_PARAMS="$WS/install/control/share/control/config/mppi_controller.yaml"
+PP_PARAMS="$WS/install/control/share/control/config/pure_pursuit_controller.yaml"
+[ -f "$MPPI_PARAMS" ] || MPPI_PARAMS="$WS/src/control/config/mppi_controller.yaml"
+[ -f "$PP_PARAMS" ] || PP_PARAMS="$WS/src/control/config/pure_pursuit_controller.yaml"
 
 # Acceleration is a straight line and its cones end before the finish line: let MPPI keep going straight.
 if [ "$SLAM" = "1" ] && [ "$EVENT" = "acceleration" ]; then
-	ACC_PARAMS="$WS/install/control/share/control/config/mppip_acceleration.yaml"
-	[ -f "$ACC_PARAMS" ] || ACC_PARAMS="$WS/src/control/config/mppip_acceleration.yaml"
+	ACC_PARAMS="$WS/install/control/share/control/config/acceleration_overrides.yaml"
+	[ -f "$ACC_PARAMS" ] || ACC_PARAMS="$WS/src/control/config/acceleration_overrides.yaml"
 	MPPI_PARAMS="${MPPI_PARAMS} --params-file ${ACC_PARAMS}"
 fi
 
@@ -358,7 +358,7 @@ fi
 
 if [ "$CONTROLLER" = "mppi" ]; then
 	start_component "control" 1 \
-		"ros2 run control mppi_ros_modified.py --ros-args -p use_sim_time:=true --params-file ${MPPI_PARAMS} ${LOCAL_FRAME_ARGS} ${REMAP}" \
+		"ros2 run control mppi_controller.py --ros-args -p use_sim_time:=true --params-file ${MPPI_PARAMS} ${LOCAL_FRAME_ARGS} ${REMAP}" \
 		"venv"
 else
 	start_component "control" 1 \

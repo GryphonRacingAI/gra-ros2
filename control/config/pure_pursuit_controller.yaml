@@ -1,3 +1,4 @@
+# Base settings for the alternative Pure Pursuit controller.
 pure_pursuit_controller:
   ros__parameters:
     # Frame contract: track_pathfinder publishes /path in velodyne (body-local).
@@ -7,8 +8,8 @@ pure_pursuit_controller:
 
     dt: 0.05
     lookahead_distance: 3.0
-    wheelbase: 1.53
-    max_steer: 0.5235987756  # pi/6
+    wheelbase: 1.534
+    max_steer: 0.37756485184011607  # ADS-DV bicycle steering limit
 
     # Speed
     min_speed: 0.8

@@ -25,6 +25,12 @@
   <depend>fsai_api</depend>
   <exec_depend>xacro</exec_depend>
   <exec_depend>fsai_common</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>slam</exec_depend>
+  <exec_depend>path_planning</exec_depend>
+  <exec_depend>control</exec_depend>
+  <exec_depend>mission_supervisor</exec_depend>
+  <exec_depend>ultralytics_ros</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

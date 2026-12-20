@@ -26,10 +26,8 @@
                         <length>0.1965</length>
                     </cylinder>
                 </geometry>
-                <!-- Dry tyre on asphalt. The contact uses the smaller of the two surfaces' mu (the ground
-                     plane says 50). Gazebo's friction pyramid gives ~1.2x mu when sliding, so mu 1.15
-                     measures ~1.37 g sustained lateral (1.0 -> 1.21 g): realistic for a 300 kg car on
-                     slicks without aero. -->
+                <!-- Simplified dry contact, isotropic Coulomb friction. This is
+                     not a calibrated tyre force/slip model; tune against vehicle data. -->
                 <surface>
                     <friction>
                         <ode>

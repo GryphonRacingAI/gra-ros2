@@ -3,21 +3,16 @@
     <!-- drive:=ideal (default: velocity-controlled rear wheels) | torque (realistic, ads_dv_vcu_sim) -->
     <xacro:arg name="drive" default="ideal"/>
     <xacro:property name="drive" value="$(arg drive)"/>
+    <xacro:property name="wheelbase" value="1.534"/>
+    <xacro:property name="steering_pivot_width" value="0.9435"/>
+    <xacro:property name="steering_joint_limit" value="0.424250477138"/>
+    <!-- Limit the bicycle command so the inner steering joint remains reachable. -->
+    <xacro:property name="bicycle_steering_limit" value="${atan(wheelbase / (wheelbase / tan(steering_joint_limit) + steering_pivot_width / 2))}"/>
     <model name='ads_dv' canonical_link='base_footprint'>
 
-        <!-- Dummy root link to satisfy KDL (root link must not have inertia) -->
+        <!-- Frame root. An omitted inertial uses SDFormat's 1 kg default;
+             this is not a physically massless link. Total model mass is ~301 kg. -->
         <link name='base_footprint'>
-        <!-- <inertial>
-                <mass>0.0</mass>
-                <inertia>
-                    <ixx>0.0</ixx>
-                    <ixy>0.0</ixy>
-                    <ixz>0.0</ixz>
-                    <iyy>0.0</iyy>
-                    <iyz>0.0</iyz>
-                    <izz>0.0</izz>
-                </inertia>
-            </inertial> -->
         </link>
         <joint name='base_footprint_to_base_link' type='fixed'>
             <parent>base_footprint</parent>
@@ -111,6 +106,7 @@
                 </material>
             </visual>
             <sensor name='imu_sensor' type='imu'>
+                <gz_frame_id>chassis</gz_frame_id>
                 <always_on>1</always_on>
                 <update_rate>300</update_rate>
                 <visualize>true</visualize>
@@ -135,21 +131,21 @@
          <!-- Wheels and Joints -->
         <xacro:include filename="$(find simulation)/models/vehicle/wheel.xacro" />
 
-        <xacro:wheel name="front_left_wheel" parent="front_left_wheel_steering_link" x="0" y="0.09825" z="0" roll="-1.5707" pitch="0" yaw="0"/>
+        <xacro:wheel name="front_left_wheel" parent="front_left_wheel_steering_link" x="0" y="0.09825" z="0" roll="${-pi/2}" pitch="0" yaw="0"/>
 
-        <xacro:wheel name="front_right_wheel" parent="front_right_wheel_steering_link" x="0" y="-0.09825" z="0" roll="-1.5707" pitch="0" yaw="0"/>
+        <xacro:wheel name="front_right_wheel" parent="front_right_wheel_steering_link" x="0" y="-0.09825" z="0" roll="${-pi/2}" pitch="0" yaw="0"/>
 
-        <xacro:wheel name="rear_left_wheel" parent="chassis" x="-0.767" y="0.57" z="-0.0235" roll="-1.5707" pitch="0" yaw="0"/>
+        <xacro:wheel name="rear_left_wheel" parent="chassis" x="${-wheelbase/2}" y="0.57" z="-0.0235" roll="${-pi/2}" pitch="0" yaw="0"/>
 
-        <xacro:wheel name="rear_right_wheel" parent="chassis" x="-0.767" y="-0.57" z="-0.0235" roll="-1.5707" pitch="0" yaw="0"/>
+        <xacro:wheel name="rear_right_wheel" parent="chassis" x="${-wheelbase/2}" y="-0.57" z="-0.0235" roll="${-pi/2}" pitch="0" yaw="0"/>
 
 
         <!-- Steering Links and Joints -->
         <xacro:include filename="$(find simulation)/models/vehicle/steering.xacro" />
 
-        <xacro:steering name="front_left_wheel_steering" parent="chassis" limit="0.424250477138" x="0.767" y="0.47175" z="-0.0235" roll="0" pitch="0" yaw="0"/>
+        <xacro:steering name="front_left_wheel_steering" parent="chassis" limit="${steering_joint_limit}" x="${wheelbase/2}" y="${steering_pivot_width/2}" z="-0.0235" roll="0" pitch="0" yaw="0"/>
         
-        <xacro:steering name="front_right_wheel_steering" parent="chassis" limit="0.424250477138" x="0.767" y="-0.47175" z="-0.0235" roll="0" pitch="0" yaw="0"/>
+        <xacro:steering name="front_right_wheel_steering" parent="chassis" limit="${steering_joint_limit}" x="${wheelbase/2}" y="${-steering_pivot_width/2}" z="-0.0235" roll="0" pitch="0" yaw="0"/>
 
 
         <!-- Fixed Joints -->
@@ -196,10 +192,13 @@
             <right_joint>rear_right_wheel_joint</right_joint>
             <left_steering_joint>front_left_wheel_steering_joint</left_steering_joint>
             <right_steering_joint>front_right_wheel_steering_joint</right_steering_joint>
-            <kingpin_width>1.0</kingpin_width> <!-- or 0.72 idk maybe change it later and see how it affects the simulation -->
-            <steering_limit>0.424250477138</steering_limit>
-            <wheel_base>1.534</wheel_base>
-            <wheel_separation>1.2</wheel_separation>
+            <kingpin_width>${steering_pivot_width}</kingpin_width>
+            <steering_limit>${bicycle_steering_limit}</steering_limit>
+            <wheel_base>${wheelbase}</wheel_base>
+            <!-- In steering_only mode Gazebo uses wheel_separation in the
+                 steering-angle equations: it must match the steering pivots,
+                 not the wheel centre spacing (1.14 m). -->
+            <wheel_separation>${steering_pivot_width}</wheel_separation>
             <wheel_radius>0.2575</wheel_radius>
             <topic>steer_angle_cmd</topic>
             <odom_publish_frequency>50</odom_publish_frequency> <!-- Don't use that anymore-->
@@ -210,10 +209,10 @@
             <frame_id>odom</frame_id>
             <child_frame_id>base_link</child_frame_id>
         </plugin>
-        <!-- Drive. torque (default): each wheel gets a torque from the ADS-DV VCU emulator
+        <!-- Drive. torque: each wheel gets a torque from the ADS-DV VCU emulator
              (simulation/src/ads_dv_vcu_sim.cpp: 4WD, per-axle speed loop, VCU torque limits, brakes,
              rolling + aero resistance), so the car accelerates, coasts, brakes and slides like a car.
-             ideal: the old drive, rear wheel speed set directly (infinite torque, no inertia). -->
+             ideal: rear wheel velocity is imposed, bypassing actuator torque limits. -->
         <xacro:if value="${drive == 'ideal'}">
         <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
             <joint_name>rear_left_wheel_joint</joint_name>
@@ -241,6 +240,8 @@
         <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu">
         </plugin>
         <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+            <!-- Preserve height, roll and pitch for physics/rollover diagnostics. -->
+            <dimensions>3</dimensions>
             <odom_frame>odom</odom_frame>
             <robot_base_frame>base_link</robot_base_frame>
             <odom_publish_frequency>100</odom_publish_frequency>
