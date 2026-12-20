@@ -1,6 +1,9 @@
 # bringup
 Handles sensor start-up and configuration
 
+This package installs launch files and can be built without the hardware drivers.
+Launching physical sensors requires the ZED and Velodyne runtime packages below.
+
 ## Installation
 1. **Install ZED 2i packages**
    - Install [zed-ros2-wrapper](https://github.com/stereolabs/zed-ros2-wrapper)

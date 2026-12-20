@@ -12,11 +12,10 @@
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
-  <depend>velodyne</depend>
-  <depend>zed_wrapper</depend>
-  <depend>zed_components</depend>
-  <depend>zed_ros2</depend>
-  <depend>zed_msgs</depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>velodyne</exec_depend>
+  <exec_depend>zed_wrapper</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
