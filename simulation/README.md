@@ -54,11 +54,129 @@ This should launch Gazebo Sim, with the acceleration track and ADS-DV vehicle mo
 The following launch arguments are provided for `dynamic_event.launch.py`
   | Argument |Description| Options | Default
 --|--|--|--|
-event | specifies which track to spawn in based on the dynamic event |`acceleration`, `skidpad`, `autocross`, `trackdrive`, `mppi_track` |`acceleration`
+event | specifies which track to spawn in based on the dynamic event |`acceleration`, `skidpad`, `autocross`, `trackdrive_1`–`trackdrive_5`, `trackdrive_difficult`, `trackdrive`, `mppi_track` |`acceleration`
 autostart | starts the simulation automatically |`true`, `false`|`true`
 model_file | path to the vehicle model sdf file | Any valid path to vehicle sdf model |hard-coded path
 name | sets the vehicle name in Gazebo | Any valid string|`ads_dv`
 verbosity | sets the Gazebo console output verbosity | 0 - 4| `1`
+
+### Competition event models
+
+The simulator contains practice models for all four FS-AI dynamic events.
+Dimensions follow [FS-AI 2027 rules, sections D4–D8](https://www.imeche.org/docs/default-source/1-oscar/formula-student/2027/rules/fs-ai-2027-rules.pdf)
+and colours follow the [FS-AI cone setup specification](https://www.imeche.org/docs/default-source/1-oscar/formula-student/2021/forms/ai/fs-ai-dynamic-events-setup-and-cones-specification.pdf).
+These are training layouts, not predictions of the competition's actual circuits.
+
+| Event argument | Model | Layout and staging |
+| --- | --- | --- |
+| `acceleration` | `acceleration.sdf` | Straight, start x=-50, finish x=25 (75 m); 100 m orange exit lane to x=125. Drive +x; nose staged 0.30 m before start. |
+| `skidpad` | `skidpad.sdf` | Figure eight: centres 18.25 m apart, inner/outer diameters 15.25/21.25 m, 16 inner and 13 outer cones per circle. Enter +y; nose staged 15 m before y=0. Exit lane ends at y=25. |
+| `autocross` | `autocross.sdf` | Clockwise handling circuit with alternating turns; 3.6 m between cone centres, 8 m centreline bend radii. Front axle staged 6 m before start/finish y=0, facing +y. |
+| `trackdrive_1`–`trackdrive_5` | Matching `.sdf` files | Five clockwise closed circuits; front axle staged 6 m before start x=-10, y=35, facing +x. |
+| `trackdrive_difficult` | `trackdrive_difficult.sdf` | Clockwise 713 m stress-test circuit with 26 turns, repeated hairpins and offset sections; 4.5–6 m centreline bend radii and 3.6 m cone-centre width. Same staging as tracks 1–5. |
+
+Skidpad requires two clockwise laps of the right circle, followed by two
+anticlockwise laps of the left circle, then a straight exit. It cannot be driven
+as a single clockwise loop. Circuit direction for these practice layouts is a
+design choice; D6/D8 do not prescribe a universal clockwise direction.
+
+`trackdrive` is a compatibility alias for `trackdrive_1`; `autocross` loads
+`autocross.sdf`. `mppi_track` remains available as an additional practice model.
+Edit `.xacro` sources and regenerate the corresponding `.sdf` before rebuilding.
+The simulator waits for the spawned vehicle's initial pose before starting wheel
+odometry, including its heading. Later motion still uses wheel speeds and IMU.
+
+Launch one simulation at a time, selecting an event:
+
+```bash
+ros2 launch simulation dynamic_event.launch.py event:=acceleration drive:=torque
+ros2 launch simulation dynamic_event.launch.py event:=skidpad drive:=torque
+ros2 launch simulation dynamic_event.launch.py event:=autocross drive:=torque
+```
+
+These commands start the simulator and vehicle interfaces. Autonomous execution
+of acceleration, skidpad and autocross still needs its mission-specific nodes.
+`full_stack.launch.py` currently supports the trackdrive mission.
+
+### Trackdrive layouts and shared stack
+
+Five clockwise practice layouts are available: `trackdrive_1` (rounded rectangle),
+`trackdrive_2` (asymmetric sweep), `trackdrive_3` (chicane), `trackdrive_4`
+(hairpins), and `trackdrive_5` (alternating bends). Blue cones are on the driver's
+left and yellow cones on the right.
+
+For simulation only:
+
+```bash
+ros2 launch simulation dynamic_event.launch.py event:=trackdrive_1 drive:=torque
+```
+
+For the complete shared perception, SLAM, planning, control and ten-lap mission:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ~/colcon_ws/install/setup.bash
+source ~/virtual_env/bin/activate
+export PATH=/usr/local/cuda/bin:$PATH
+ros2 launch simulation full_stack.launch.py track:=trackdrive_1 gui:=true
+```
+
+Replace the layout name to select tracks 2–5. The same nodes and
+`control/config/trackdrive_overrides.yaml` profile are used on all five (5 m/s speed-request
+cap, 200 MPPI rollouts). Stop the previous simulation before switching tracks.
+
+For the difficult circuit, use `event:=trackdrive_difficult` with
+`dynamic_event.launch.py`, or launch the shared ten-lap stack with:
+
+```bash
+ros2 launch simulation full_stack.launch.py track:=trackdrive_difficult gui:=true
+```
+
+The difficult circuit uses the same planning/control profile as tracks 1–5;
+it has not been tuned specifically for this layout. Closely spaced corridors
+and frequent direction changes are intended to expose mapping, cone association,
+route selection and control weaknesses. Completing it does not establish
+competition readiness.
+
+### Vehicle model and physics
+
+`models/vehicle/ads_dv.xacro` is the vehicle source. `ads_dv.sdf` is its generated
+`ideal` preset, also used by `model.config`. Launch with the Xacro to select
+`drive:=torque`; a ready-made SDF cannot change its drivetrain from a launch
+argument, and incompatible presets are rejected.
+
+The wheelbase is 1.534 m, wheel radius 0.2575 m and straight wheel-centre spacing
+1.14 m. The front steering pivots are 0.9435 m apart. Gazebo's steering-only
+Ackermann plugin uses that pivot spacing in its `wheel_separation` parameter.
+This follows the [Gazebo 8 steering-only implementation](https://github.com/gazebosim/gz-sim/blob/gz-sim8/src/systems/ackermann_steering/AckermannSteering.cc).
+The bicycle steering command is limited to 0.377565 rad so the inner wheel stays
+within its 0.424250 rad mechanical limit. `/steer_angle` reports the equivalent
+bicycle angle derived from both steering joints.
+
+The STL uses metres and has matching wheel/chassis placement. Collision geometry
+uses cylinders for tyres and boxes for the chassis/nose. The box proxy is narrower
+than some mesh sidepods and omits small structures. The rendered
+ground is 400 m square to cover the acceleration exit lane and larger tracks.
+`/ground_truth/odom` includes height, roll and pitch for physical diagnostics;
+the [odometry publisher](https://gazebosim.org/api/sim/8/classgz_1_1sim_1_1systems_1_1OdometryPublisher.html)
+is explicitly configured for three dimensions.
+Wheel/IMU odometry remains planar. Ground-truth odometry mode also publishes its
+full 3D pose in TF. IMU messages use the existing `chassis` TF frame.
+Simulation odometry owns `odom -> base_footprint`; the robot description owns
+`base_footprint -> base_link` and the remaining vehicle joints. This avoids two
+parents publishing transforms for `base_link`.
+
+The parsed model mass is 301.007 kg: 278 kg chassis, four 5.5 kg wheels, the
+SDFormat root link's default 1 kg, and small frame/sensor masses. In `torque`
+mode the emulator applies wheel torques, brakes, command-loss braking, resistance
+and steering rate limits. The rigid model has no suspension or calibrated tyre
+force/slip curves. Friction, brake torque, drag and actuator response are simulation
+assumptions that need measured vehicle data before claiming real-car fidelity.
+
+Controller obstacle circles include the mesh, nose and tyre corners throughout
+steering travel. `score_run.py` uses corrected collision projections, but its
+recorded CSV has no steering joint angles, so contact scores still approximate
+the front tyres as straight and are not exact collision measurements.
 
 ### Vehicle Control Example
 

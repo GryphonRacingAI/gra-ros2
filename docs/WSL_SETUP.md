@@ -93,22 +93,25 @@ ros2 launch ultralytics_ros predict_with_cloud.launch.xml use_sim_time:=true yol
 ros2 run mission_supervisor lap_counter --ros-args -p use_sim_time:=true
 ros2 run slam fastslam_node.py --ros-args -p use_sim_time:=true
 ros2 run path_planning pathfinder_slam.py --ros-args -p use_sim_time:=true -p event:=trackdrive
-ros2 run control mppi_ros_modified.py --ros-args -p use_sim_time:=true --params-file src/control/config/mppip.yaml
+ros2 run control mppi_controller.py --ros-args -p use_sim_time:=true --params-file src/control/config/mppi_controller.yaml
 ros2 run mission_supervisor mission_control --ros-args -p use_sim_time:=true -p event:=trackdrive
 ```
 
 `pathfinder_slam.py` is the planner used with this SLAM pipeline (plans in base_link from `/slam/*`, publishes an
 odom-frame `/path`; event-aware, skidpad and recovery logic). `pathfinder.py` is the local-frame `track_pathfinder`
-used by `tmux/startup.sh`. `mppi_ros_modified.py` follows the `frame_id` of `/path`, so it works with either.
+used by `tmux/startup.sh`. `mppi_controller.py` follows the `frame_id` of `/path`, so it works with either.
 
 **Under the team launcher.** `SLAM=1 CAN=0 CONTROLLER=mppi tmux/startup.sh` (env `EVENT=...`) starts this pipeline from dev's
 `tmux/startup.sh`: FastSLAM + `pathfinder_slam.py` instead of `track_pathfinder`, `lap_counter` and `mission_control` (with
 `CAN=1` the mission supervisor ends the event instead). Without `SLAM=1` the script is unchanged. On WSL export
 `GALLIUM_DRIVER=d3d12 MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GZ_IP=127.0.0.1 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` first.
-For `EVENT=acceleration` it also passes `control/config/mppip_acceleration.yaml` (the track's cones end before the finish line).
+For `EVENT=acceleration` it also passes `control/config/acceleration_overrides.yaml`.
 
-Events: `trackdrive` (track_small, 10 laps), `mppi_track`, `autocross` (drive1, FSG 2019, 1 lap),
-`acceleration`, `skidpad`. Use the same `event` for the simulation, pathfinder and mission_control.
+Events: `trackdrive` (alias of trackdrive_1, 10 laps), `mppi_track`, `autocross` (autocross.sdf, 1 lap),
+`acceleration`, `skidpad`, `trackdrive_1`–`trackdrive_5`, and `trackdrive_difficult` (10 laps).
+Use the same `event` for the simulation, pathfinder and mission_control.
+See [the simulation README](../simulation/README.md#competition-event-models) for current geometry
+and the shared trackdrive launcher.
 
 `predict_with_cloud_node` reads its parameters (topics, cluster sizes) from
 `perception/ultralytics_ros/config/predict_with_cloud_node.yaml`, which `main()` loads with
@@ -131,6 +134,8 @@ ros2 topic echo /mission_state          # DRIVING -> FINISHING (braking) -> FINI
 Full stack in Gazebo with the realistic car (torque drivetrain, tyre grip, wheel/IMU odometry,
 VLP-16 at real resolution) and dynamic cones, headless, WSL VM with 4 cores. Judged against
 `/ground_truth/odom` (2026-10-29, vendored fastslam64, freeze-time landmark merge).
+These historical results use the older event models. They do not validate the corrected
+acceleration/skidpad models or the new `autocross.sdf` circuit.
 
 | event | result |
 |---|---|
